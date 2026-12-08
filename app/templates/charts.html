@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Графики — Умный дом{% endblock %}
+{% block body %}
+  <div class="page-head">
+    <h1>Графики</h1>
+    <p class="note">Датчики ещё не подключены. Числа пишет генератор, тем же путём, которым потом пойдут метеостанция и щиток.</p>
+  </div>
+  <div class="toolbar">
+    <label>Источник
+      <select id="device"></select>
+    </label>
+    <label>Период
+      <select id="hours">
+        <option value="1">1 час</option>
+        <option value="6" selected>6 часов</option>
+        <option value="24">24 часа</option>
+      </select>
+    </label>
+  </div>
+  <p id="error" class="error" hidden></p>
+  <div id="charts" class="grid"></div>
+{% endblock %}
+{% block scripts %}
+  <script src="/static/chart.umd.min.js"></script>
+  <script src="/static/app.js"></script>
+{% endblock %}

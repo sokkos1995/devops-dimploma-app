@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Состояние — Умный дом{% endblock %}
+{% block body %}
+  <section id="summary" class="summary" data-level="offline">
+    <h1>Состояние системы</h1>
+    <p>Ждём первые показания.</p>
+  </section>
+  <p id="error" class="error" hidden></p>
+  <div id="cards" class="grid"></div>
+{% endblock %}
+{% block scripts %}
+  <script src="/static/app.js"></script>
+{% endblock %}

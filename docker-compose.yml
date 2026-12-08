@@ -1,0 +1,31 @@
+services:
+  app:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      SIMULATOR_ENABLED: "false"
+      SIMULATOR_TOKEN: diploma-sim
+      DATA_DIR: /data
+    volumes:
+      - home-data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 15s
+
+  simulator:
+    build: .
+    command: ["python", "-m", "app.simulator"]
+    environment:
+      APP_URL: http://app:8000
+      SIMULATOR_TOKEN: diploma-sim
+      SIMULATOR_INTERVAL: "5"
+    depends_on:
+      app:
+        condition: service_healthy
+
+volumes:
+  home-data:
