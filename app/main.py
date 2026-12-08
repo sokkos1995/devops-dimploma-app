@@ -121,7 +121,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         request: Request,
         device: str,
         metric: str | None = None,
-        hours: float = Query(default=6, ge=0.1, le=24),
+        minutes: float | None = Query(default=None, ge=1, le=24 * 60),
+        hours: float | None = Query(default=None, ge=0.1, le=24),
     ) -> dict[str, object]:
         if device not in DEVICES_BY_KEY:
             raise HTTPException(status_code=404, detail="источник не найден")
@@ -133,12 +134,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             if found is None:
                 raise HTTPException(status_code=404, detail="метрика не найдена")
             chosen = [found]
+        if minutes is not None:
+            span_minutes = minutes
+        elif hours is not None:
+            span_minutes = hours * 60
+        else:
+            span_minutes = 6 * 60
         store: Store = request.app.state.store
-        since = time.time() - hours * 3600
+        since = time.time() - span_minutes * 60
         return {
             "device": source.key,
             "title": source.title,
-            "hours": hours,
+            "minutes": span_minutes,
+            "hours": span_minutes / 60,
             "series": [_series(store, source.key, item, since) for item in chosen],
         }
 

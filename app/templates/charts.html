@@ -9,16 +9,39 @@
     <label>Источник
       <select id="device"></select>
     </label>
-    <label>Период
-      <select id="hours">
-        <option value="1">1 час</option>
-        <option value="6" selected>6 часов</option>
-        <option value="24">24 часа</option>
+    <label>Шкала времени
+      <select id="range">
+        <option value="1">1 минута</option>
+        <option value="5">5 минут</option>
+        <option value="15" selected>15 минут</option>
+        <option value="60">1 час</option>
+        <option value="360">6 часов</option>
+        <option value="1440">24 часа</option>
+      </select>
+    </label>
+    <label>Обновление
+      <select id="refresh">
+        <option value="1000">1 секунда</option>
+        <option value="5000" selected>5 секунд</option>
+        <option value="30000">30 секунд</option>
+        <option value="60000">1 минута</option>
       </select>
     </label>
   </div>
   <p id="error" class="error" hidden></p>
-  <div id="charts" class="grid"></div>
+  <div id="dashboard">
+    <div id="charts" class="grid"></div>
+  </div>
+  <section id="detail" hidden>
+    <button type="button" id="back" class="back">Все панели</button>
+    <h2 id="detail-title"></h2>
+    <p id="detail-note" class="note"></p>
+    <div id="metric-filters" class="filters" role="group" aria-label="Метрики на графике"></div>
+    <div id="stats" class="stats"></div>
+    <section class="card detail-card">
+      <canvas id="detail-canvas"></canvas>
+    </section>
+  </section>
 {% endblock %}
 {% block scripts %}
   <script src="/static/chart.umd.min.js"></script>

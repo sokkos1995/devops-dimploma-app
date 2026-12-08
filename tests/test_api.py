@@ -85,6 +85,19 @@ def test_non_finite_value_is_rejected(client: TestClient) -> None:
     assert response.status_code == 422
 
 
+def test_minute_window_is_accepted(client: TestClient) -> None:
+    now = time.time()
+    assert _post(client, [Reading("weather", "temperature", 3.5, now)]).status_code == 200
+    body = client.get(
+        "/api/readings",
+        params={"device": "weather", "metric": "temperature", "minutes": 1},
+    ).json()
+    assert body["minutes"] == 1
+    assert body["series"][0]["points"][-1]["value"] == 3.5
+    rejected = client.get("/api/readings", params={"device": "weather", "minutes": 0})
+    assert rejected.status_code == 422
+
+
 def test_long_series_is_thinned(client: TestClient) -> None:
     now = time.time()
     points = [Reading("weather", "temperature", float(index), now - 3000 + index) for index in range(800)]
