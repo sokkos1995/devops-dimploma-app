@@ -92,3 +92,23 @@ python -m app.simulator
 pytest
 curl -s http://127.0.0.1:8000/health
 ```
+
+## Кластер
+
+Манифесты в `k8s/`: одна реплика, генератор в том же контейнере, SQLite на `emptyDir`. Ingress `nginx` отдаёт приложение с `/`. Мониторинг и сам ingress ставятся из репозитория инфраструктуры (`k8s/install-cluster.sh`). Grafana после этого на `http://<ip>/grafana`, логин `admin`, пароль `diploma-admin`.
+
+Образ: `cr.yandex/<registry_id>/home`. В манифесте вместо id стоит `REGISTRY_ID`, workflow подставляет настоящий.
+
+## CI
+
+`.github/workflows/app.yml`:
+
+- push в `main` гоняет pytest, собирает образ и пушит теги короткого sha и `latest` в Yandex Container Registry `diploma`;
+- тег `v*` (например `v1.0.0`) пушит образ с этим тегом и выкатывает его в кластер: `kubectl apply` и `kubectl set image`.
+
+Нужен секрет `YC_SA_JSON` — JSON authorized key `sokkos-netology`. Реестр и кластер `diploma` должны уже существовать.
+
+```bash
+git tag v1.0.0
+git push origin v1.0.0
+```

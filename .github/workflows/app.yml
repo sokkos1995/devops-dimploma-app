@@ -1,0 +1,113 @@
+name: app
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+env:
+  YC_CLOUD_ID: b1g51e8snmd071om17j0
+  YC_FOLDER_ID: b1gkfhvrdn8er82j6v3s
+  YC_CLUSTER_NAME: diploma
+  IMAGE_NAME: home
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Test
+        run: |
+          pip install -r requirements.txt
+          pytest
+
+  build:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Yandex Cloud CLI
+        run: |
+          curl -sSL https://storage.yandexcloud.net/yandexcloud-yc/install.sh | bash -s -- -i "$HOME/yandex-cloud" -n
+          echo "$HOME/yandex-cloud/bin" >> "$GITHUB_PATH"
+
+      - name: Configure service account
+        env:
+          YC_SA_JSON: ${{ secrets.YC_SA_JSON }}
+        run: |
+          umask 077
+          printf '%s' "$YC_SA_JSON" > "$RUNNER_TEMP/sa.json"
+          yc config set service-account-key "$RUNNER_TEMP/sa.json"
+          yc config set cloud-id "$YC_CLOUD_ID"
+          yc config set folder-id "$YC_FOLDER_ID"
+
+      - name: Build and push
+        id: image
+        run: |
+          registry_id="$(yc container registry get --name diploma --format json | jq -r .id)"
+          image="cr.yandex/${registry_id}/${IMAGE_NAME}"
+          sha="$(git rev-parse --short HEAD)"
+          echo "image=${image}" >> "$GITHUB_OUTPUT"
+          echo "sha=${sha}" >> "$GITHUB_OUTPUT"
+          cat "$RUNNER_TEMP/sa.json" | docker login --username json_key --password-stdin cr.yandex
+          docker build -t "${image}:${sha}" .
+          docker push "${image}:${sha}"
+          if [[ "${GITHUB_REF}" == refs/heads/main ]]; then
+            docker tag "${image}:${sha}" "${image}:latest"
+            docker push "${image}:latest"
+          fi
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            version="${GITHUB_REF#refs/tags/}"
+            echo "version=${version}" >> "$GITHUB_OUTPUT"
+            docker tag "${image}:${sha}" "${image}:${version}"
+            docker push "${image}:${version}"
+          fi
+
+  deploy:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: azure/setup-kubectl@v4
+
+      - name: Install Yandex Cloud CLI
+        run: |
+          curl -sSL https://storage.yandexcloud.net/yandexcloud-yc/install.sh | bash -s -- -i "$HOME/yandex-cloud" -n
+          echo "$HOME/yandex-cloud/bin" >> "$GITHUB_PATH"
+
+      - name: Configure service account
+        env:
+          YC_SA_JSON: ${{ secrets.YC_SA_JSON }}
+        run: |
+          umask 077
+          printf '%s' "$YC_SA_JSON" > "$RUNNER_TEMP/sa.json"
+          yc config set service-account-key "$RUNNER_TEMP/sa.json"
+          yc config set cloud-id "$YC_CLOUD_ID"
+          yc config set folder-id "$YC_FOLDER_ID"
+
+      - name: Deploy
+        run: |
+          registry_id="$(yc container registry get --name diploma --format json | jq -r .id)"
+          version="${GITHUB_REF#refs/tags/}"
+          image="cr.yandex/${registry_id}/${IMAGE_NAME}:${version}"
+          yc managed-kubernetes cluster get-credentials "$YC_CLUSTER_NAME" --external --force
+          sed -i "s|cr.yandex/REGISTRY_ID/home:latest|${image}|g" k8s/deployment.yaml
+          kubectl apply -f k8s/deployment.yaml -f k8s/service.yaml -f k8s/ingress.yaml
+          if kubectl get crd servicemonitors.monitoring.coreos.com >/dev/null 2>&1; then
+            kubectl apply -f k8s/servicemonitor.yaml
+          fi
+          kubectl set image deployment/home "home=${image}"
+          kubectl rollout status deployment/home --timeout=180s
