@@ -107,8 +107,11 @@ jobs:
           yc managed-kubernetes cluster get-credentials "$YC_CLUSTER_NAME" --external --force
           sed -i "s|cr.yandex/REGISTRY_ID/home:latest|${image}|g" k8s/deployment.yaml
           kubectl apply -f k8s/deployment.yaml -f k8s/service.yaml -f k8s/ingress.yaml
-          if kubectl get ns monitoring >/dev/null 2>&1; then
-            kubectl apply -f k8s/grafana-ingress.yaml
+          if kubectl get ingress -n monitoring monitoring-grafana >/dev/null 2>&1; then
+            kubectl -n monitoring patch ingress monitoring-grafana --type=json \
+              -p='[{"op":"replace","path":"/spec/rules/0/host","value":"diploma.netology-kdsoko.com"}]' \
+              || kubectl -n monitoring patch ingress monitoring-grafana --type=json \
+              -p='[{"op":"add","path":"/spec/rules/0/host","value":"diploma.netology-kdsoko.com"}]'
           fi
           if kubectl get crd servicemonitors.monitoring.coreos.com >/dev/null 2>&1; then
             kubectl apply -f k8s/servicemonitor.yaml
