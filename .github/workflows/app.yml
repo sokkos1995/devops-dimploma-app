@@ -61,7 +61,8 @@ jobs:
           echo "image=${image}" >> "$GITHUB_OUTPUT"
           echo "sha=${sha}" >> "$GITHUB_OUTPUT"
           cat "$RUNNER_TEMP/sa.json" | docker login --username json_key --password-stdin cr.yandex
-          docker build -t "${image}:${sha}" .
+          # Yandex CR rejects BuildKit OCI attestations/manifest lists.
+          DOCKER_BUILDKIT=0 docker build -t "${image}:${sha}" .
           docker push "${image}:${sha}"
           if [[ "${GITHUB_REF}" == refs/heads/main ]]; then
             docker tag "${image}:${sha}" "${image}:latest"
