@@ -108,10 +108,16 @@ jobs:
           sed -i "s|cr.yandex/REGISTRY_ID/home:latest|${image}|g" k8s/deployment.yaml
           kubectl apply -f k8s/deployment.yaml -f k8s/service.yaml -f k8s/ingress.yaml
           if kubectl get ingress -n monitoring monitoring-grafana >/dev/null 2>&1; then
+            # Keep Grafana reachable by IP (no host) and by the Cloud DNS name.
             kubectl -n monitoring patch ingress monitoring-grafana --type=json \
-              -p='[{"op":"replace","path":"/spec/rules/0/host","value":"diploma.netology-kdsoko.com"}]' \
-              || kubectl -n monitoring patch ingress monitoring-grafana --type=json \
-              -p='[{"op":"add","path":"/spec/rules/0/host","value":"diploma.netology-kdsoko.com"}]'
+              -p='[{"op":"replace","path":"/spec/rules/0/host","value":"diploma.netology-kdsoko.com"}]' || true
+            kubectl -n monitoring get ingress monitoring-grafana -o json \
+              | jq 'del(.metadata.resourceVersion,.metadata.uid,.metadata.creationTimestamp,.metadata.generation,.metadata.managedFields,.status)
+                    | .spec.rules = [
+                        {host:"diploma.netology-kdsoko.com", http:{paths:[{path:"/grafana", pathType:"Prefix", backend:{service:{name:"monitoring-grafana", port:{number:80}}}}]}},
+                        {http:{paths:[{path:"/grafana", pathType:"Prefix", backend:{service:{name:"monitoring-grafana", port:{number:80}}}}]}}
+                      ]' \
+              | kubectl apply -f -
           fi
           if kubectl get crd servicemonitors.monitoring.coreos.com >/dev/null 2>&1; then
             kubectl apply -f k8s/servicemonitor.yaml
