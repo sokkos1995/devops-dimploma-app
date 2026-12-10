@@ -99,6 +99,8 @@ curl -s http://127.0.0.1:8000/health
 
 Образ: `cr.yandex/<registry_id>/home`. В манифесте вместо id стоит `REGISTRY_ID`, workflow подставляет настоящий.
 
+Текущий стенд: `cr.yandex/crp1ga1cgkv6mfhh652q/home:v1.0.0`, приложение `http://89.169.137.205/`, Grafana `http://89.169.137.205/grafana` (`admin` / `diploma-admin`).
+
 ## CI
 
 `.github/workflows/app.yml`:
