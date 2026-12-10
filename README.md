@@ -95,11 +95,11 @@ curl -s http://127.0.0.1:8000/health
 
 ## Кластер
 
-Манифесты в `k8s/`: одна реплика, генератор в том же контейнере, SQLite на `emptyDir`. Ingress `nginx` отдаёт приложение на host `netology-diploma-sokkos.ru` с `/`. Мониторинг и сам ingress ставятся из репозитория инфраструктуры (`k8s/install-cluster.sh`). Grafana после этого на `http://netology-diploma-sokkos.ru/grafana`, логин `admin`, пароль `diploma-admin`.
+Манифесты в `k8s/`: одна реплика, генератор в том же контейнере, SQLite на `emptyDir`. Ingress `nginx` отдаёт приложение на host `diploma.netology-kdsoko.com` с `/`. Мониторинг и сам ingress ставятся из репозитория инфраструктуры (`k8s/install-cluster.sh`). Grafana после этого на `http://diploma.netology-kdsoko.com/grafana`, логин `admin`, пароль `diploma-admin`.
 
 Образ: `cr.yandex/<registry_id>/home`. В манифесте вместо id стоит `REGISTRY_ID`, workflow подставляет настоящий.
 
-Текущий стенд: `cr.yandex/crp1ga1cgkv6mfhh652q/home:v1.0.0`, приложение `http://netology-diploma-sokkos.ru/`, Grafana `http://netology-diploma-sokkos.ru/grafana` (`admin` / `diploma-admin`).
+Текущий стенд: `cr.yandex/crp1ga1cgkv6mfhh652q/home:v1.0.0`, приложение `http://diploma.netology-kdsoko.com/`, Grafana `http://diploma.netology-kdsoko.com/grafana` (`admin` / `diploma-admin`).
 
 ## CI
 
